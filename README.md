@@ -13,7 +13,7 @@ Live site: https://tinkerverse-dev.github.io/
 - Flagship machine switcher featuring the 6 pinned repositories with live CI badges, topic tags, release links, and one-click `git clone` copy.
 - Clickable proportional language bars across 9 toolchains plus a two-arena systems comparison.
 - Progressive-enhanced 40-repository index with live search (`/`), domain and language filters, sort selector, List/Cards layout toggle, and keyboard-navigable Quick Inspector dialog (`R` for random).
-- Zero build step, zero npm dependencies, and full `prefers-reduced-motion` support.
+- Zero build step, zero npm dependencies, interactive circuit-bus canvas background with an `FX: On/Off` toggle, and full `prefers-reduced-motion` support.
 
 ## Structure
 
