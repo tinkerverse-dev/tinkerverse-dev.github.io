@@ -1306,7 +1306,8 @@ main,
 
 @media (max-width: 48rem) {
   .site-header {
-    position: static;
+    position: relative;
+    z-index: var(--z-sticky-nav);
   }
   .header-inner {
     flex-direction: column;
