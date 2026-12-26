@@ -8,10 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chivo:wght@400;700;900&family=Silkscreen:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@700&family=Chivo:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="#top">
@@ -23,6 +24,7 @@
         <a href="#languages">Languages</a>
         <a href="#catalog">Index</a>
         <a href="https://github.com/tinkerverse-dev">GitHub</a>
+        <button type="button" class="nav-fx-btn" id="motion-toggle" aria-pressed="true" aria-label="Toggle background circuit animation">FX: On</button>
         <button type="button" class="nav-roll-btn" id="nav-roll-btn">Roll random</button>
       </nav>
     </div>

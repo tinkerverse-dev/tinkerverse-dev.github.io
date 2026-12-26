@@ -385,4 +385,365 @@
   });
 
   applyFilters();
+
+  // Interactive Octilinear Circuit-Bus Background Canvas
+  (function initCircuitCanvas() {
+    const canvas = document.getElementById("bg-canvas");
+    const toggleBtn = document.getElementById("motion-toggle");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceQuery = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+    let fxEnabled = !(reduceQuery && reduceQuery.matches);
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let cols = 0;
+    let rows = 0;
+    const CELL = 48;
+
+    const traces = [];
+    const pads = [];
+    const packets = [];
+    const ripples = [];
+    let rippleFlip = false;
+    const pointer = { x: -9999, y: -9999, active: false };
+
+    const COLOR_TRACE = "rgba(116, 92, 134, 0.24)";
+    const COLOR_TRACE_LIT = "rgba(210, 245, 78, 0.42)";
+    const COLOR_PAD = "rgba(140, 114, 158, 0.28)";
+    const COLOR_EMBER = "rgba(245, 108, 42, ";
+    const COLOR_ACID = "rgba(214, 248, 72, ";
+
+    function seedRand(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function buildLattice() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.ceil(width / CELL) + 1;
+      rows = Math.ceil(height / CELL) + 1;
+
+      traces.length = 0;
+      pads.length = 0;
+      packets.length = 0;
+
+      const rng = seedRand(cols * 9973 + rows * 3137 + 42);
+      const padSet = new Set();
+
+      const traceCount = Math.max(18, Math.min(44, Math.floor((cols * rows) / 14)));
+      for (let t = 0; t < traceCount; t += 1) {
+        let cx = Math.floor(rng() * cols);
+        let cy = Math.floor(rng() * rows);
+        const pts = [{ x: cx * CELL, y: cy * CELL }];
+        padSet.add(`${cx},${cy}`);
+        const segs = 3 + Math.floor(rng() * 5);
+        let dir = Math.floor(rng() * 4);
+        for (let s = 0; s < segs; s += 1) {
+          const steps = 1 + Math.floor(rng() * 3);
+          const diag = rng() < 0.28;
+          let dx = 0;
+          let dy = 0;
+          if (diag) {
+            dx = rng() < 0.5 ? steps : -steps;
+            dy = rng() < 0.5 ? steps : -steps;
+          } else if (dir === 0) {
+            dx = steps;
+          } else if (dir === 1) {
+            dy = steps;
+          } else if (dir === 2) {
+            dx = -steps;
+          } else {
+            dy = -steps;
+          }
+          cx = Math.max(0, Math.min(cols - 1, cx + dx));
+          cy = Math.max(0, Math.min(rows - 1, cy + dy));
+          const prev = pts[pts.length - 1];
+          const nx = cx * CELL;
+          const ny = cy * CELL;
+          if (nx !== prev.x || ny !== prev.y) {
+            pts.push({ x: nx, y: ny });
+            padSet.add(`${cx},${cy}`);
+          }
+          dir = (dir + (rng() < 0.5 ? 1 : 3)) % 4;
+        }
+        if (pts.length >= 2) {
+          const lengths = [];
+          let total = 0;
+          for (let i = 1; i < pts.length; i += 1) {
+            const len = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+            lengths.push(len);
+            total += len;
+          }
+          if (total >= CELL) {
+            traces.push({
+              pts,
+              lengths,
+              total,
+              tone: t % 2 === 0 ? "ember" : "acid",
+            });
+          }
+        }
+      }
+
+      for (const key of padSet) {
+        const parts = key.split(",");
+        pads.push({ x: Number(parts[0]) * CELL, y: Number(parts[1]) * CELL });
+      }
+
+      const packetCount = Math.min(traces.length, 28);
+      for (let i = 0; i < packetCount; i += 1) {
+        const tr = traces[i];
+        packets.push({
+          traceIdx: i,
+          dist: rng() * tr.total,
+          speed: 38 + rng() * 54,
+          dir: rng() < 0.5 ? 1 : -1,
+          tone: tr.tone,
+        });
+      }
+    }
+
+    function pointAt(trace, dist) {
+      let rem = Math.max(0, Math.min(trace.total, dist));
+      for (let i = 0; i < trace.lengths.length; i += 1) {
+        const len = trace.lengths[i];
+        if (rem <= len || i === trace.lengths.length - 1) {
+          const frac = len > 0 ? rem / len : 0;
+          const a = trace.pts[i];
+          const b = trace.pts[i + 1];
+          return { x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac };
+        }
+        rem -= len;
+      }
+      return trace.pts[0];
+    }
+
+    function emitRipple(x, y) {
+      if (!fxEnabled) return;
+      rippleFlip = !rippleFlip;
+      ripples.push({
+        x,
+        y,
+        r: 6,
+        maxR: 180 + Math.random() * 80,
+        alpha: 0.72,
+        tone: rippleFlip ? "ember" : "acid",
+      });
+      if (ripples.length > 6) {
+        ripples.shift();
+      }
+    }
+
+    function drawFrame(dt) {
+      ctx.clearRect(0, 0, width, height);
+
+      // Subtle structural coordinate dots
+      ctx.fillStyle = "rgba(155, 130, 175, 0.14)";
+      for (let gx = 0; gx < width; gx += CELL) {
+        for (let gy = 0; gy < height; gy += CELL) {
+          ctx.fillRect(gx - 1, gy - 1, 2, 2);
+        }
+      }
+
+      // Octilinear PCB traces
+      ctx.lineCap = "square";
+      ctx.lineJoin = "miter";
+      for (let i = 0; i < traces.length; i += 1) {
+        const tr = traces[i];
+        ctx.beginPath();
+        ctx.moveTo(tr.pts[0].x, tr.pts[0].y);
+        for (let k = 1; k < tr.pts.length; k += 1) {
+          ctx.lineTo(tr.pts[k].x, tr.pts[k].y);
+        }
+        let lit = false;
+        if (pointer.active) {
+          for (let k = 0; k < tr.pts.length; k += 1) {
+            if (Math.hypot(tr.pts[k].x - pointer.x, tr.pts[k].y - pointer.y) < 130) {
+              lit = true;
+              break;
+            }
+          }
+        }
+        ctx.lineWidth = lit ? 2 : 1.25;
+        ctx.strokeStyle = lit ? COLOR_TRACE_LIT : COLOR_TRACE;
+        ctx.stroke();
+      }
+
+      // Solder-pad junction nodes
+      for (let i = 0; i < pads.length; i += 1) {
+        const pad = pads[i];
+        const near = pointer.active ? Math.hypot(pad.x - pointer.x, pad.y - pointer.y) : 9999;
+        if (near < 150) {
+          const k = 1 - near / 150;
+          ctx.fillStyle = COLOR_ACID + (0.28 + k * 0.52).toFixed(2) + ")";
+          ctx.fillRect(pad.x - 4, pad.y - 4, 8, 8);
+          ctx.fillStyle = "#19101f";
+          ctx.fillRect(pad.x - 1.5, pad.y - 1.5, 3, 3);
+        } else {
+          ctx.fillStyle = COLOR_PAD;
+          ctx.fillRect(pad.x - 2.5, pad.y - 2.5, 5, 5);
+        }
+      }
+
+      // Pointer orthogonal crosshair resonance
+      if (pointer.active) {
+        const snapX = Math.round(pointer.x / CELL) * CELL;
+        const snapY = Math.round(pointer.y / CELL) * CELL;
+        ctx.strokeStyle = "rgba(245, 108, 42, 0.28)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(snapX - 10, snapY - 10, 20, 20);
+        ctx.beginPath();
+        ctx.moveTo(snapX - 24, snapY);
+        ctx.lineTo(snapX - 10, snapY);
+        ctx.moveTo(snapX + 10, snapY);
+        ctx.lineTo(snapX + 24, snapY);
+        ctx.moveTo(snapX, snapY - 24);
+        ctx.lineTo(snapX, snapY - 10);
+        ctx.moveTo(snapX, snapY + 10);
+        ctx.lineTo(snapX, snapY + 24);
+        ctx.stroke();
+      }
+
+      // Traveling signal packets with crisp trails
+      for (let i = 0; i < packets.length; i += 1) {
+        const pk = packets[i];
+        const tr = traces[pk.traceIdx];
+        if (!tr) continue;
+        if (dt > 0) {
+          pk.dist += pk.speed * pk.dir * dt;
+          if (pk.dist > tr.total) {
+            pk.dist = tr.total;
+            pk.dir = -1;
+          } else if (pk.dist < 0) {
+            pk.dist = 0;
+            pk.dir = 1;
+          }
+        }
+        const prefix = pk.tone === "ember" ? COLOR_EMBER : COLOR_ACID;
+        for (let tail = 4; tail >= 1; tail -= 1) {
+          const tp = pointAt(tr, pk.dist - pk.dir * tail * 9);
+          const alpha = ((5 - tail) / 5) * 0.38;
+          ctx.fillStyle = prefix + alpha.toFixed(2) + ")";
+          ctx.fillRect(tp.x - 2, tp.y - 2, 4, 4);
+        }
+        const head = pointAt(tr, pk.dist);
+        ctx.fillStyle = prefix + "0.9)";
+        ctx.fillRect(head.x - 3, head.y - 3, 6, 6);
+      }
+
+      // Expanding square signal ripples from clicks / interactions
+      for (let i = ripples.length - 1; i >= 0; i -= 1) {
+        const rp = ripples[i];
+        if (dt > 0) {
+          rp.r += 220 * dt;
+          rp.alpha -= 1.05 * dt;
+        }
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        const prefix = rp.tone === "ember" ? COLOR_EMBER : COLOR_ACID;
+        ctx.strokeStyle = prefix + rp.alpha.toFixed(2) + ")";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rp.x - rp.r, rp.y - rp.r, rp.r * 2, rp.r * 2);
+        if (rp.r > 28) {
+          const inner = rp.r - 18;
+          ctx.strokeStyle = prefix + (rp.alpha * 0.45).toFixed(2) + ")";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(rp.x - inner, rp.y - inner, inner * 2, inner * 2);
+        }
+      }
+    }
+
+    let lastTs = 0;
+    function tick(ts) {
+      if (!fxEnabled || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      drawFrame(dt);
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function syncToggleUi() {
+      if (!toggleBtn) return;
+      toggleBtn.setAttribute("aria-pressed", fxEnabled ? "true" : "false");
+      toggleBtn.textContent = fxEnabled ? "FX: On" : "FX: Off";
+    }
+
+    function startLoop() {
+      if (!fxEnabled || document.hidden || rafId) return;
+      lastTs = 0;
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    buildLattice();
+    drawFrame(0);
+    syncToggleUi();
+    startLoop();
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        fxEnabled = !fxEnabled;
+        syncToggleUi();
+        if (fxEnabled) {
+          emitRipple(width * 0.5, height * 0.4);
+          startLoop();
+        } else {
+          stopLoop();
+          ripples.length = 0;
+          drawFrame(0);
+        }
+      });
+    }
+
+    window.addEventListener("resize", () => {
+      buildLattice();
+      drawFrame(0);
+    }, { passive: true });
+
+    window.addEventListener("pointermove", (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.active = true;
+    }, { passive: true });
+
+    window.addEventListener("pointerleave", () => {
+      pointer.active = false;
+    });
+
+    window.addEventListener("pointerdown", (event) => {
+      emitRipple(event.clientX, event.clientY);
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    });
+  })();
 })();
