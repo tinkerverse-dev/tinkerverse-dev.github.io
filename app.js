@@ -307,6 +307,7 @@
     renderTopics(dlgTopics, item.topics);
     dlgCiLink.href = safeGithubUrl(item.ci_url);
     dlgCiBadge.src = safeGithubUrl(item.badge);
+    dlgCiBadge.hidden = false;
     const cmd = `git clone ${item.cloneUrl}`;
     dlgClone.textContent = cmd;
     dlgCopyBtn.dataset.copy = cmd;
