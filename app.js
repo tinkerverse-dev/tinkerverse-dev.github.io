@@ -66,6 +66,22 @@
   let visibleNames = catalog.map((r) => r.name);
   let activeInspectIdx = 0;
 
+  function safeGithubUrl(raw) {
+    try {
+      const parsed = new URL(String(raw || ""), "https://github.com");
+      if (
+        parsed.protocol === "https:" &&
+        parsed.hostname === "github.com" &&
+        parsed.pathname.startsWith("/tinkerverse-dev/")
+      ) {
+        return parsed.href;
+      }
+    } catch (_err) {
+      // fall through to safe org URL
+    }
+    return "https://github.com/tinkerverse-dev";
+  }
+
   function renderTopics(container, topics) {
     container.textContent = "";
     for (const topic of topics) {
@@ -161,13 +177,13 @@
     fpRelease.textContent = item.release;
     fpDesc.textContent = item.description;
     renderTopics(fpTopics, item.topics);
-    fpCiLink.href = item.ci_url;
-    fpCiBadge.src = item.badge;
+    fpCiLink.href = safeGithubUrl(item.ci_url);
+    fpCiBadge.src = safeGithubUrl(item.badge);
     const cmd = `git clone ${item.cloneUrl}`;
     fpClone.textContent = cmd;
     fpCopyBtn.dataset.copy = cmd;
-    fpRepoLink.href = item.url;
-    fpReleaseLink.href = item.releaseUrl;
+    fpRepoLink.href = safeGithubUrl(item.url);
+    fpReleaseLink.href = safeGithubUrl(item.releaseUrl);
   }
 
   for (const tab of flagshipTabs) {
@@ -289,13 +305,13 @@
     dlgRelease.textContent = item.release;
     dlgDesc.textContent = item.description;
     renderTopics(dlgTopics, item.topics);
-    dlgCiLink.href = item.ci_url;
-    dlgCiBadge.src = item.badge;
+    dlgCiLink.href = safeGithubUrl(item.ci_url);
+    dlgCiBadge.src = safeGithubUrl(item.badge);
     const cmd = `git clone ${item.cloneUrl}`;
     dlgClone.textContent = cmd;
     dlgCopyBtn.dataset.copy = cmd;
-    dlgRepoLink.href = item.url;
-    dlgReleaseLink.href = item.releaseUrl;
+    dlgRepoLink.href = safeGithubUrl(item.url);
+    dlgReleaseLink.href = safeGithubUrl(item.releaseUrl);
     dlgPos.textContent = `${activeInspectIdx + 1} / ${pool.length}`;
   }
 
