@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-site:
+    name: Validate Catalog Site Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate JSON, HTML links, and formatting
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("data/repos.json").read_text(encoding="utf-8"))
+          assert len(data) == 40, f"Expected 40 entries, got {len(data)}"
+          idx = pathlib.Path("index.html").read_text(encoding="utf-8")
+          for entry in data:
+              assert entry["url"] in idx, f"Missing URL in index.html: {entry['url']}"
+              assert entry["name"] in idx, f"Missing name in index.html: {entry['name']}"
+              assert entry["badge"] in idx, f"Missing CI badge in index.html: {entry['badge']}"
+          for fname in ["index.html", "styles.css", "app.js", "README.md", "data/repos.json", "assets/logo.svg"]:
+              c = pathlib.Path(fname).read_text(encoding="utf-8")
+              assert "\u2014" not in c and "\u2013" not in c, f"Unexpected dash in {fname}"
+          print("Catalog site validation passed.")
+          PY
