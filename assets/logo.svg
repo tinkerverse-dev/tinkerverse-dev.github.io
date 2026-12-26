@@ -1,19 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="TinkerVerse logo">
-  <rect width="512" height="512" rx="96" fill="#0f172a"/>
-  <!-- Subtle engineering grid frame -->
-  <rect x="48" y="48" width="416" height="416" rx="56" fill="none" stroke="#1e293b" stroke-width="6"/>
-  <circle cx="96" cy="96" r="8" fill="#0f766e"/>
-  <circle cx="416" cy="96" r="8" fill="#0f766e"/>
-  <circle cx="96" cy="416" r="8" fill="#0f766e"/>
-  <circle cx="416" cy="416" r="8" fill="#d97706"/>
-  <!-- Minimalist geometric TV circuit monogram -->
-  <!-- T crossbar -->
-  <rect x="116" y="136" width="280" height="44" rx="10" fill="#f8fafc"/>
-  <!-- T stem + left node -->
-  <rect x="234" y="180" width="44" height="196" rx="10" fill="#f8fafc"/>
-  <!-- Interlocking angled V / logic trace in deep teal -->
-  <path d="M132 232 L188 232 L256 364 L324 232 L380 232" fill="none" stroke="#14b8a6" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Precision amber accent node at vertex -->
-  <circle cx="256" cy="364" r="22" fill="#d97706"/>
-  <circle cx="256" cy="364" r="9" fill="#0f172a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="TinkerVerse logo">
+  <title>TinkerVerse logo</title>
+  <rect width="256" height="256" rx="48" fill="#160d1c"/>
+  <path fill="#f3ebf7" d="M 56 40 H 200 L 208 48 V 66 L 200 74 H 144 V 110 L 128 126 L 112 110 V 74 H 56 L 48 66 V 48 Z"/>
+  <path fill="#f56828" d="M 48 96 H 62 L 118 152 L 94 176 L 48 130 Z"/>
+  <path fill="#f56828" d="M 208 96 H 194 L 138 152 L 162 176 L 208 130 Z"/>
+  <path fill="#d6f848" d="M 128 162 L 154 188 L 128 214 L 102 188 Z"/>
 </svg>
