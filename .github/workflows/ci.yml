@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 1 * *'
   push:
     branches: [ main ]
   pull_request:
@@ -9,13 +12,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-site:
     name: Validate Catalog Site Integrity
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - name: Validate JSON, HTML links, CSS tokens, and formatting
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate JSON, HTML links, SEO assets, and formatting
         run: |
           python3 - <<'PY'
           import json, pathlib
@@ -26,7 +34,12 @@ jobs:
               assert entry["url"] in idx, f"Missing URL in index.html: {entry['url']}"
               assert entry["name"] in idx, f"Missing name in index.html: {entry['name']}"
               assert entry["badge"] in idx, f"Missing CI badge in index.html: {entry['badge']}"
-          for fname in ["index.html", "tokens.css", "base.css", "styles.css", "app.js", "README.md", "data/repos.json", "assets/logo.svg"]:
+          assert 'property="og:image"' in idx, "Missing og:image meta tag"
+          assert 'name="twitter:card"' in idx, "Missing twitter:card meta tag"
+          for binf in ["assets/og-card.png"]:
+              p = pathlib.Path(binf)
+              assert p.exists() and p.stat().st_size > 1000, f"Missing or tiny {binf}"
+          for fname in ["index.html", "404.html", "robots.txt", "sitemap.xml", "tokens.css", "base.css", "styles.css", "app.js", "README.md", "data/repos.json", "assets/logo.svg"]:
               p = pathlib.Path(fname)
               assert p.exists() and p.stat().st_size > 0, f"Missing or empty {fname}"
               c = p.read_text(encoding="utf-8")

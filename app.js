@@ -279,6 +279,7 @@
     syncChipState(domainBtns, "domain", "all");
     syncChipState(langBtns, "lang", "all");
     applyFilters();
+    clearUrlParams();
   });
 
   for (const vb of viewBtns) {
@@ -384,7 +385,69 @@
     }
   });
 
-  applyFilters();
+  function clearUrlParams(onlyRepo = false) {
+    if (!window.history || !window.history.replaceState) return;
+    const params = new URLSearchParams(window.location.search);
+    if (onlyRepo) {
+      if (!params.has("repo")) return;
+      params.delete("repo");
+    } else {
+      params.delete("repo");
+      params.delete("lang");
+      params.delete("domain");
+      params.delete("q");
+    }
+    const nextQuery = params.toString();
+    const nextUrl = window.location.pathname + (nextQuery ? `?${nextQuery}` : "") + window.location.hash;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
+  function applyInitialDeepLinks() {
+    const params = new URLSearchParams(window.location.search);
+    const repoParam = params.get("repo");
+    const langParam = params.get("lang");
+    const domainParam = params.get("domain");
+    const queryParam = params.get("q");
+
+    let shouldScrollCatalog = false;
+    if (domainParam) {
+      const matchDomain = domainBtns.find(
+        (b) => b.dataset.domain === domainParam || b.textContent === domainParam
+      );
+      if (matchDomain) {
+        activeDomain = matchDomain.dataset.domain || "all";
+        syncChipState(domainBtns, "domain", activeDomain);
+        shouldScrollCatalog = true;
+      }
+    }
+    if (langParam) {
+      const matchLang = langBtns.find((b) => b.dataset.lang === langParam);
+      if (matchLang) {
+        activeLang = matchLang.dataset.lang || "all";
+        syncChipState(langBtns, "lang", activeLang);
+        shouldScrollCatalog = true;
+      }
+    }
+    if (queryParam) {
+      searchInput.value = queryParam.slice(0, 80);
+      shouldScrollCatalog = true;
+    }
+
+    applyFilters();
+
+    if (repoParam && byName.has(repoParam)) {
+      openInspector(repoParam);
+    } else if (shouldScrollCatalog) {
+      const catEl = document.getElementById("catalog");
+      if (catEl) catEl.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  dialog.addEventListener("close", () => {
+    clearUrlParams(true);
+  });
+
+  applyInitialDeepLinks();
 
   // Interactive Octilinear Circuit-Bus Background Canvas
   (function initCircuitCanvas() {
