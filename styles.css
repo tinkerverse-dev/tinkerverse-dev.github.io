@@ -15,6 +15,15 @@ h1, .wordmark, .close-statement {
   text-shadow: -1.5px 0 0 var(--color-crt-r), 1.5px 0 0 var(--color-crt-c);
 }
 
+#hero-title {
+  font-size: clamp(2.1rem, 4.3vw, 4.5rem);
+  white-space: nowrap;
+}
+
+section[id] {
+  scroll-margin-top: 88px;
+}
+
 h2, h3 {
   font-family: var(--font-body);
   font-weight: 900;
@@ -291,6 +300,9 @@ p {
 
 .score-cell dd {
   margin: 0;
+  font-family: var(--font-outlier);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   font-size: clamp(2.5rem, 3.2vw, 3.25rem);
   line-height: 1;
 }
@@ -569,13 +581,25 @@ p {
   box-shadow: var(--shadow-card);
   display: grid;
   gap: var(--space-lg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.flagship-panel > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .panel-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
+}
+
+.panel-top > div {
+  min-width: 0;
 }
 
 .panel-name {
@@ -626,11 +650,14 @@ p {
   display: flex;
   align-items: stretch;
   gap: var(--space-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .clone-cmd {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   min-height: 48px;
@@ -1230,10 +1257,23 @@ p {
 }
 
 @media (max-width: 48rem) {
+  .site-header {
+    position: static;
+  }
   .header-inner {
     flex-direction: column;
     align-items: flex-start;
     padding-block: var(--space-sm);
+  }
+  .header-nav {
+    gap: var(--space-md);
+  }
+  .stack-title {
+    font-size: var(--text-md);
+    white-space: nowrap;
+  }
+  .flagship-panel {
+    padding: var(--space-lg);
   }
   .score-line {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1250,5 +1290,15 @@ p {
   }
   .clone-bar {
     flex-direction: column;
+  }
+  .clone-cmd {
+    display: block;
+    line-height: 44px;
+  }
+  .panel-links {
+    flex-direction: column;
+  }
+  .panel-links .btn {
+    width: 100%;
   }
 }
